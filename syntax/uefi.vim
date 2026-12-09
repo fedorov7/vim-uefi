@@ -1,20 +1,6 @@
-" This is the Vim syntax file for UEFI files (DEC, INF, DSC).
-"
-" Maintainer: Alexander Fedorov "fedorov7@gmail.com"
-" Date: Thu Jan 19 13:59:54 MSK 2012
-"
-" Usage:
-" 1. cp proto.vim ~/.vim/syntax/
-" 2. Add the following to ~/.vimrc:
-"
-" augroup filetype
-"   au BufRead,BufNewFile *.xxx,  setfiletype uefi
-" augroup end
-"
+" Syntax for EDK2 metadata files.
 
-if version < 600
-  syntax clear
-elseif exists("b:current_syntax")
+if exists("b:current_syntax")
   finish
 endif
 
@@ -42,8 +28,8 @@ syn case match
 " Numbers and Constants: {{{1
 " "==========
  syn match      efiHex      "\M\<0\(x\|X\)\x\{1,32}\>"
- syn match      efiFloat    "\M\<\d\+.\d\+\>"
  syn match      efiInt      "\M\<\d\+\>\ze\(-\)\@!"
+ syn match      efiFloat    "\M\<\d\+.\d\+\>"
  syn region     efiString   start=+L\="+ skip=+\\"+ end=+"+
  syn keyword    efiBoolean TRUE FALSE
 
@@ -79,43 +65,32 @@ syn case match
  syn keyword    efiTool     MSFT GCC INTEL RVCT XCODE
  syn keyword    efiConst    DEFAULT BUILD RELEASE NULL DEBUG OR AND
 
-if version >= 508 || !exists("did_proto_syn_inits")
-  if version < 508
-    let did_proto_syn_inits = 1
-    command -nargs=+ HiLink hi link <args>
-  else
-    command -nargs=+ HiLink hi def link <args>
-  endif
-
-  HiLink efiTodo            Todo         "full yellow
-  HiLink efiType            Type         "green
-  HiLink efiGuid            Identifier   "lignt blue
-  HiLink efiEnv             Identifier   "lignt blue
-  HiLink efiParenthesis     Identifier   "lignt blue
-  HiLink efiSection         Statement    "yellow
-  HiLink efiArchSection     Statement
-  HiLink efiHex             Constant     "red
-  HiLink efiFloat           Constant     "red
-  HiLink efiModuleType      Constant     "red
-  HiLink efiInt             Constant     "red
-  HiLink efiBoolean         Constant     "red
-  HiLink efiString          Constant     "red
-  HiLink efiTool            Constant     "red
-  HiLink efiConst           Constant     "red
-  HiLink efiArchConst       Constant
-  HiLink efiComment         Comment      "blue
-  HiLink efiPreprocessor    Include      "purple
-  hi     efiLib             ctermfg=LightRed
-  hi     efiToken           ctermfg=LightMagenta
-  hi     efiGuidGlobalVar   ctermfg=LightCyan
-  hi     efiPoint           ctermfg=LightBlue
-  hi     efiPath            ctermfg=Gray
-  hi     infDefineSection   ctermfg=DarkGrey
-  hi     decDefineSection   ctermfg=DarkGray
-  hi     dscDefineSection   ctermfg=DarkGray
-  hi     efiSource          ctermfg=LightGreen
-
-  delcommand HiLink
-endif
+hi def link efiTodo Todo
+hi def link efiType Type
+hi def link efiGuid Identifier
+hi def link efiEnv Identifier
+hi def link efiParenthesis Identifier
+hi def link efiSection Statement
+hi def link efiArchSection Statement
+hi def link efiHex Number
+hi def link efiFloat Float
+hi def link efiModuleType Constant
+hi def link efiInt Number
+hi def link efiBoolean Constant
+hi def link efiString String
+hi def link efiTool Constant
+hi def link efiConst Constant
+hi def link efiArchConst Constant
+hi def link efiComment Comment
+hi def link efiPreprocessor Include
+hi def link efiLib Type
+hi def link efiToken Identifier
+hi def link efiGuidGlobalVar Identifier
+hi def link efiPoint Function
+hi def link efiPath Directory
+hi def link infDefineSection Keyword
+hi def link decDefineSection Keyword
+hi def link dscDefineSection Keyword
+hi def link efiSource String
 
 let b:current_syntax = "uefi"

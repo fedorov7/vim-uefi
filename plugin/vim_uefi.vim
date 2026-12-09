@@ -1,106 +1,67 @@
-" vim_uefi.vim - A UEFI programming utilities
-" Maintainer:   Alexander Fedorov fedorov7@gmail.com
-" Version:      0.1
-
+" vim_uefi.vim - optional legacy cscope integration for Vim.
 if exists('g:loaded_vim_uefi') || &cp
   finish
 endif
-
 let g:loaded_vim_uefi = 1
 
-" helper functions {{{
-function! s:has_vimproc()
-    if !exists('s:exists_vimproc')
-        try
-            silent call vimproc#version()
-            let s:exists_vimproc = 1
-        catch
-            let s:exists_vimproc = 0
-        endtry
+" Modern Neovim has no native cscope command. Leave navigation to its LSP.
+if !has('cscope')
+  finish
+endif
+
+function! s:UpdateCscope() abort
+  if !executable(&cscopeprg) || !executable('find')
+    echoerr 'vim-uefi: cscope and find must be installed'
+    return
+  endif
+
+  " Scan once, relative to the current directory, rather than interpolating pwd
+  " into multiple shell commands. Retain the original extensions and tmp filter.
+  let extensions = ['h', 'hpp', 'c', 'conf', 'cmake', 'bbappend', 'bb', 'txt', 'cpp', 'inf', 'dec', 'dsc', 'uni', 'vfr']
+  let patterns = map(extensions, '"-iname " . shellescape("*." . v:val)')
+  let files = systemlist('find . -type d -name tmp -prune -o -type f \( ' . join(patterns, ' -o ') . ' \) -print')
+  if v:shell_error
+    echoerr 'vim-uefi: failed to enumerate project files'
+    return
+  endif
+  if empty(files)
+    echoerr 'vim-uefi: no project files found'
+    return
+  endif
+  for file in files
+    if file !~# '^\./' || !filereadable(file)
+      echoerr 'vim-uefi: unsupported filename in cscope file list'
+      return
     endif
-    return s:exists_vimproc
-endfunction
+  endfor
+  " Preserve absolute paths so navigation still works after :cd.
+  " cscope accepts double-quoted paths containing spaces.
+  call map(files, 'fnamemodify(v:val, ":p")')
+  call sort(files)
+  call writefile(map(files, '"\"" . escape(v:val, "\\\"") . "\""'), 'cscope.files')
+  let output = system(shellescape(&cscopeprg) . ' -b -q -k -i cscope.files')
+  if v:shell_error || !filereadable('cscope.out')
+    echoerr 'vim-uefi: cscope index failed: ' . substitute(output, '\n\+$', '', '')
+    return
+  endif
 
-function! s:system(str, ...)
-    let command = a:str
-    let input = a:0 >= 1 ? a:1 : ''
-
-    if a:0 == 0
-        let output = s:has_vimproc() ?
-                    \ vimproc#system(command) : system(command)
-    elseif a:0 == 1
-        let output = s:has_vimproc() ?
-                    \ vimproc#system(command, input) : system(command, input)
-    else
-        " ignores 3rd argument unless you have vimproc.
-        let output = s:has_vimproc() ?
-                    \ vimproc#system(command, input, a:2) : system(command, input)
+  " Only reload this project's database; never kill all existing connections.
+  let database = fnamemodify('cscope.out', ':p')
+  try
+    if cscope_connection(2, database)
+      execute 'cscope kill ' . fnameescape(database)
     endif
-
-    return output
-endfunction
-
-function! s:UpdateCscope()
-  :echohl Directory
-  :echon "\rfind *.h files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.h"    > cscope.files')
-  :echohl Directory
-  :echon "\rfind *.hpp files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.hpp"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.c files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.c"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.conf files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.conf"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.cmake files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.cmake" >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.bbappend files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.bbappend"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.bb files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.bb"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.txt files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.txt"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.cpp files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.cpp"    >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.inf files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.inf"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.dec files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.dec"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.dsc files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.dsc"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.uni files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.uni"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.Vfr files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.Vfr"  >> cscope.files')
-  :echohl Directory
-  :echon "\rfind *.vfr files"
-  call s:system ('find `pwd` ! -wholename "*tmp/*" -name "*.vfr"  >> cscope.files')
-  :echohl Special
-  :echon "\rSorting cscope files..."
-  call s:system ('sort -o cscope.filessort cscope.files')
-  :echohl Special
-  :echon "\rGenerating cscope files..."
-  call s:system ('cscope -b -q -k')
-  :echohl Question
-  cs kill -1
-  cs add cscope.out
-  :echon "\rCscope database updated!  "
-  :echohl None
+    cscope add cscope.out
+  catch /^Vim\%((\a\+)\)\=:E\d\+:/
+    echohl WarningMsg
+    echomsg 'vim-uefi: index generated, but Vim could not attach it: ' . v:exception
+    echohl None
+    return
+  endtry
+  echomsg 'Cscope database updated'
 endfunction
 
 command! -nargs=0 UpdateCscope call s:UpdateCscope()
-
-if has("cscope")
-  nnoremap <F6> :UpdateCscope<CR>
+if maparg('<F6>', 'n') ==# ''
+  nnoremap <silent> <F6> :UpdateCscope<CR>
 endif

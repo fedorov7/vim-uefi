@@ -1,22 +1,11 @@
-" This is the Vim syntax file for UEFI files (VFR).
-"
-" Maintainer: Alexander Fedorov "fedorov7@gmail.com"
-" Date: Thu Jan 19 13:59:54 MSK 2012
-"
-" Usage:
-" 1. cp proto.vim ~/.vim/syntax/
-" 2. Add the following to ~/.vimrc:
-"
-" augroup filetype
-"   au BufRead,BufNewFile *.xxx,  setfiletype uefi
-" augroup end
-"
+" Syntax for UEFI VFR files.
 
-if version < 600
-  syntax clear
-elseif exists("b:current_syntax") && b:current_syntax =~ 'vfr'
+if exists("b:current_syntax")
   finish
 endif
+
+runtime! syntax/c.vim
+runtime! syntax/doxygen.vim
 
 " set syntax is case sensetive {{{1
 " "==========
@@ -34,36 +23,22 @@ syn keyword    vfrWords    guid title help class subclass classguid formid varid
  syn keyword    vfrOptions  OPTION_DEFAULT OPTION_DEFAULT_MFG DEFAULT left center right
  syn keyword    vfrSimple   AND OR TRUE FALSE NOT
  syn match      vfrToken    "\M\<\I\i\*\>"
- syn match      vfrStringToken "\M\<\I\i\*\ze\s\*)"
- syn keyword    vfrConst    STRING_TOKEN
+ syn keyword    vfrConst    STRING_TOKEN nextgroup=vfrTokenArgs skipwhite
+ syn region     vfrTokenArgs contained transparent matchgroup=vfrParenthesis start="(" end=")" contains=vfrStringToken
+ syn match      vfrStringToken contained "\h\w*"
  syn match      vfrVariable "\M\<\I\i\*\(.\I\i\*\)\+\>"
  syn match      vfrParenthesis "\M\((\|)\||\)"
 
-if version >= 508 || !exists("did_proto_syn_inits")
-  if version < 508
-    let did_proto_syn_inits = 1
-    command -nargs=+ HiLink hi link <args>
-  else
-    command -nargs=+ HiLink hi def link <args>
-  endif
+hi def link vfrSections Statement
+hi def link vfrWords Type
+hi def link vfrToken Include
+hi def link vfrConst Identifier
+hi def link vfrParenthesis Identifier
+hi def link vfrFlags Constant
+hi def link vfrOptions Constant
+hi def link vfrSimple Constant
+hi def link vfrStatement Conditional
+hi def link vfrStringToken String
+hi def link vfrVariable Identifier
 
-  HiLink vfrSections        Statement    "yellow
-  HiLink vfrWords           Type         "green
-  HiLink vfrToken           Include      "purple
-  HiLink vfrConst           Identifier   "light blue
-  HiLink vfrParenthesis     Identifier   "light blue
-  HiLink vfrFlags           Constant     "red
-  HiLink vfrOptions         Constant     "red
-  HiLink vfrSimple          Constant     "red
-  hi     vfrStatement       ctermfg=LightMagenta
-  hi     vfrStringToken     ctermfg=Yellow
-  hi     vfrVariable        ctermfg=LightBlue
-
-  delcommand HiLink
-endif
-
-if !exists('b:current_syntax')
-  let b:current_syntax = "vfr"
-else
-  let b:current_syntax = b:current_syntax.'.vfr'
-endif
+let b:current_syntax = "vfr"

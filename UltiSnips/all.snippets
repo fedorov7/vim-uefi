@@ -1,11 +1,23 @@
-# Snippets for uefi
-
+# Portable UUID snippets (UltiSnips with Python support).
 priority -50
 
+global !p
+import uuid
+
+def guid_value():
+    return str(uuid.uuid4()).upper()
+
+def guid_initializer():
+    value = uuid.uuid4()
+    a, b, c = value.fields[:3]
+    tail = ', '.join('0x%02X' % byte for byte in value.bytes[8:])
+    return '{ 0x%08X, 0x%04X, 0x%04X, { %s } }' % (a, b, c, tail)
+endglobal
+
 snippet guid "generate and paste new guid value"
-`uuidgen`
+`!p snip.rv = guid_value()`
 endsnippet
 
 snippet guidc "generate and paste new guid value in c structure"
-`uuidc`
+`!p snip.rv = guid_initializer()`
 endsnippet

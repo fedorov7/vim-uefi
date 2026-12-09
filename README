@@ -1,6 +1,48 @@
-Syntax highlighting for UEFI EDK2 project files
+# vim-uefi
 
-## Support on Beerpay
-Hey dude! Help me out for a couple of :beers:!
+Syntax highlighting and editing support for EDK2 source and metadata files in
+Vim and Neovim. Install the repository on runtimepath with your plugin manager.
+Enable filetype detection and syntax highlighting (`filetype plugin indent on`,
+`syntax enable`) if your editor does not enable them automatically.
 
-[![Beerpay](https://beerpay.io/fedorov7/vim-uefi/badge.svg?style=beer-square)](https://beerpay.io/fedorov7/vim-uefi)  [![Beerpay](https://beerpay.io/fedorov7/vim-uefi/make-wish.svg?style=flat-square)](https://beerpay.io/fedorov7/vim-uefi?focus=wish)
+## File types
+
+- `.dsc`, `.fdf`: `uefi`
+- `.inf`, `.dec`: `uefi` for empty files or files with familiar EDK2 section headers
+  in the first 200 lines; otherwise retain the editor's detected filetype.
+- `.inc`: `uefi` only for recognizable EDK2 section headers.
+- `.uni`: `uni`; `.vfr`: `vfr`; `.dxs`: `c`.
+- Extensions are matched case-insensitively. Use `:setlocal filetype=uefi` for
+  metadata files that need manual identification.
+
+Metadata buffers use `#` comments. UNI and VFR reuse standard C/Doxygen syntax.
+C buffers and `.h` headers detected as C++ keep their native filetypes and
+syntax, with the existing KSS and UEFI keyword overlay. Ordinary C++ source
+files are unaffected. Set `let g:vim_uefi_c_overlay = 0` before loading the
+plugin to disable that overlay. Syntax groups use default highlight definitions,
+so custom colors can be set by the user's colorscheme.
+
+## Snippets
+
+UNI templates are available in both UltiSnips and SnipMate format. LuaSnip users
+can load the SnipMate directory with its `from_snipmate` loader. The existing
+`guid` and `guidc` UltiSnips templates use Python's standard UUID library;
+UltiSnips with Python support is needed, but external `uuidgen`/`uuidc` commands
+are no longer required.
+
+## Legacy cscope integration
+
+On Vim builds with native cscope support, `:UpdateCscope` builds a database in
+the current working directory. `find` and the configured cscope executable
+must be installed. `<F6>` is mapped only when no existing normal-mode mapping
+uses that key. The command preserves unrelated cscope connections and does not
+run automatically. Some Vim/cscope combinations cannot attach a database whose
+absolute path contains spaces; the command reports this separately from index
+generation. Neovim 0.9+ does not include native cscope integration, so the
+command is unavailable there; use your preferred LSP navigation.
+
+## Tests
+
+Run `bash tests/run.sh` from the repository root with Vim and/or Neovim installed.
+The tests use only temporary fixtures, and test the cscope command only when
+Vim and its cscope executable are available.

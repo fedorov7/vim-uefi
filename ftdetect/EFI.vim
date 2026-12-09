@@ -1,17 +1,23 @@
-augroup filetype
-  au ColorScheme,BufRead,BufNewFile *.uni setf uni
-  au ColorScheme,BufRead,BufNewFile *.uni set syntax=c.uni.doxygen
-  au ColorScheme,BufRead,BufNewFile *.vfr setf vfr
-  au ColorScheme,BufRead,BufNewFile *.vfr set syntax=c.doxygen.vfr
-  au ColorScheme,BufRead,BufNewFile *.Vfr setf vfr
-  au ColorScheme,BufRead,BufNewFile *.Vfr set syntax=c.vfr.doxygen
-  au ColorScheme,BufRead,BufNewFile *.inf setf uefi
-  au ColorScheme,BufRead,BufNewFile *.inf set syntax=uefi.doxygen
-  au ColorScheme,BufRead,BufNewFile *.inc set syntax=uefi.doxygen
-  au ColorScheme,BufRead,BufNewFile *.c   set syntax=c.doxygen.kss
-  au ColorScheme,BufRead,BufNewFile *.h   set syntax=c.doxygen.kss
-  au ColorScheme,BufRead,BufNewFile *.dec setf uefi
-  au ColorScheme,BufRead,BufNewFile *.dsc setf uefi
-  au ColorScheme,BufRead,BufNewFile *.fdf setf uefi
-  au ColorScheme,BufRead,BufNewFile *.dxs setf c.doxygen
-augroup end
+" Detect EDK2 file types without changing unrelated C, include or INF buffers.
+function! s:DetectMetadata(allow_empty) abort
+  if a:allow_empty && line('$') == 1 && getline(1) =~# '^\s*$'
+    setlocal filetype=uefi
+    return
+  endif
+  for text in getline(1, min([line('$'), 200]))
+    if text =~? '^\s*\[\s*\%(Defines\|Sources\|Packages\|LibraryClasses\|Components\|Guids\|Protocols\|Ppis\|Pcds\w*\|BuildOptions\|Binaries\|Includes\)\%([.,[:space:]]\|\]\)'
+      setlocal filetype=uefi
+      return
+    endif
+  endfor
+endfunction
+
+augroup vim_uefi_filetype
+  autocmd!
+  autocmd BufRead,BufNewFile *.[uU][nN][iI] setlocal filetype=uni
+  autocmd BufRead,BufNewFile *.[vV][fF][rR] setlocal filetype=vfr
+  autocmd BufRead,BufNewFile *.[dD][sS][cC],*.[fF][dD][fF] setlocal filetype=uefi
+  autocmd BufRead,BufNewFile *.[iI][nN][fF],*.[dD][eE][cC] call s:DetectMetadata(1)
+  autocmd BufRead,BufNewFile *.[iI][nN][cC] call s:DetectMetadata(0)
+  autocmd BufRead,BufNewFile *.[dD][xX][sS] setlocal filetype=c
+augroup END
